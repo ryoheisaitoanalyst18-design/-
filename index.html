@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="WT管理">
+<meta name="theme-color" content="#1B2B4B">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<title>法政野球部 ウエイト管理</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F5F3EF;--card:#FFFFFF;--navy:#1B2B4B;--navyMid:#2A3F6B;
+  --orange:#E8652B;--orangeWarm:#F2845E;--orangePale:#FFF0E9;
+  --bluePale:#EBF1FF;--blue:#3B7BF7;
+  --text:#1B2B4B;--textMid:#5A6B88;--textLight:#94A3BB;
+  --border:#E8E4DE;--green:#2EAD6B;--red:#D94444;
+  --surface:#FAF9F6;--shadow:rgba(27,43,75,0.06);
+  --font:'DM Sans',system-ui,sans-serif;--mono:'IBM Plex Mono',monospace;
+  --safe-b:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden}
+body{font-family:var(--font);background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased}
+input[type="number"]::-webkit-inner-spin-button,input[type="number"]::-webkit-outer-spin-button{-webkit-appearance:none}
+input[type="number"]{-moz-appearance:textfield}
+input::placeholder{color:var(--textLight)}
+select{color:var(--text)}
+::-webkit-scrollbar{width:0;display:none}
+
+#app{max-width:480px;margin:0 auto;height:100%;display:flex;flex-direction:column;position:relative;overflow:hidden}
+#content{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:calc(70px + var(--safe-b))}
+
+.bottom-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;
+  background:var(--card);border-top:1px solid var(--border);
+  padding:8px 12px calc(8px + var(--safe-b));display:flex;justify-content:space-around;z-index:100}
+.nav-btn{background:none;border:none;cursor:pointer;font-family:var(--font);display:flex;flex-direction:column;
+  align-items:center;gap:2px;padding:4px 14px;border-radius:12px;color:var(--textLight);transition:all .2s}
+.nav-btn.active{color:var(--orange);background:var(--orangePale)}
+.nav-btn span:first-child{font-size:18px;line-height:1}
+.nav-btn span:last-child{font-size:10px;font-weight:700}
+
+.header{padding:16px 20px;background:var(--card);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:50;
+  display:flex;align-items:center;justify-content:space-between}
+.header h1{font-size:18px;font-weight:700;color:var(--navy);letter-spacing:-0.02em}
+.header .sub{font-size:12px;color:var(--textMid);margin-top:1px}
+
+.btn-back{background:none;border:none;color:var(--textMid);cursor:pointer;padding:4px;display:flex}
+.btn-primary{background:var(--orange);color:#fff;border:none;border-radius:12px;padding:8px 18px;
+  font-size:12px;font-weight:700;cursor:pointer;font-family:var(--font);display:flex;align-items:center;gap:6px}
+.btn-primary.blue{background:var(--blue)}
+.btn-full{width:100%;padding:12px 24px;font-size:14px;border-radius:12px;justify-content:center}
+
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:14px 18px;
+  transition:all .2s;box-shadow:0 1px 3px var(--shadow);margin-bottom:8px}
+.card.clickable{cursor:pointer}
+
+.stat-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:20px}
+.stat-box{background:var(--surface);border-radius:14px;padding:14px 16px;border:1px solid var(--border)}
+.stat-box.accent{background:var(--orangePale);border-color:rgba(232,101,43,0.15)}
+.stat-box .label{font-size:10px;font-weight:600;color:var(--textLight);text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px}
+.stat-box .value{font-size:22px;font-weight:800;color:var(--navy);font-family:var(--mono)}
+.stat-box.accent .value{color:var(--orange)}
+.stat-box .sub{font-size:11px;color:var(--textMid);margin-top:2px}
+
+.pill{padding:6px 16px;border-radius:20px;font-size:12px;font-weight:600;border:1px solid var(--border);
+  background:var(--surface);color:var(--textLight);cursor:pointer;font-family:var(--font);transition:all .2s}
+.pill.active{border-color:transparent}
+.pill.active.orange{background:var(--orangePale);color:var(--orange)}
+.pill.active.blue{background:var(--bluePale);color:var(--blue)}
+.pill.active.default{background:var(--orangePale);color:var(--orange)}
+
+.input-box{width:100%;background:var(--surface);border:1.5px solid var(--border);border-radius:12px;
+  padding:12px 16px;font-size:15px;color:var(--navy);outline:none;font-family:var(--font);transition:border-color .2s,box-shadow .2s}
+.input-box:focus{border-color:var(--orange);box-shadow:0 0 0 3px rgba(232,101,43,0.1)}
+.input-box.mono{font-family:var(--mono)}
+
+.select-box{width:100%;background:var(--surface);border:1.5px solid var(--border);border-radius:12px;
+  padding:12px 16px;font-size:15px;color:var(--navy);outline:none;font-family:var(--font);appearance:none;cursor:pointer}
+
+.pos-badge{font-size:10px;font-weight:700;padding:2px 8px;border-radius:6px;display:inline-block}
+.pos-badge.pitcher{background:var(--orangePale);color:var(--orange)}
+.pos-badge.fielder{background:var(--bluePale);color:var(--blue)}
+
+.num-badge{width:44px;height:44px;border-radius:13px;display:flex;align-items:center;justify-content:center;
+  font-size:16px;font-weight:800;font-family:var(--mono);flex-shrink:0}
+.num-badge.pitcher{background:var(--orangePale);color:var(--orange)}
+.num-badge.fielder{background:var(--bluePale);color:var(--blue)}
+
+.cell-input{width:100%;background:var(--surface);border:1.5px solid var(--border);border-radius:10px;
+  padding:10px 34px 10px 12px;font-size:16px;color:var(--navy);outline:none;font-family:var(--mono);
+  text-align:center;font-weight:600;transition:border-color .2s,box-shadow .2s}
+.cell-input:focus{border-color:var(--orange);box-shadow:0 0 0 3px rgba(232,101,43,0.1)}
+.cell-unit{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:11px;font-weight:600;color:var(--textLight);pointer-events:none}
+
+.rm-box{background:var(--orangePale);border-radius:10px;padding:8px 4px;text-align:center;font-size:12px;
+  font-family:var(--mono);font-weight:700;color:var(--textLight)}
+.rm-box.active{color:var(--orange)}
+
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:200;display:flex;align-items:flex-end;justify-content:center}
+.modal-sheet{background:var(--card);border-radius:24px 24px 0 0;width:100%;max-width:480px;
+  padding:24px 24px calc(24px + var(--safe-b));animation:slideUp .3s ease;max-height:80vh;overflow-y:auto}
+
+.toast{position:fixed;bottom:calc(88px + var(--safe-b));left:50%;transform:translateX(-50%);
+  background:var(--navy);color:#fff;padding:10px 28px;border-radius:24px;font-size:13px;font-weight:600;
+  z-index:999;box-shadow:0 4px 20px var(--shadow);animation:toastPop .3s ease;white-space:nowrap}
+
+.icon-btn{background:none;border:none;cursor:pointer;padding:4px;display:flex;align-items:center}
+.dashed-btn{background:transparent;border:1.5px dashed var(--border);border-radius:12px;padding:10px;
+  color:var(--textMid);font-size:12px;font-weight:600;width:100%;display:flex;align-items:center;
+  justify-content:center;gap:6px;cursor:pointer;font-family:var(--font)}
+.add-exercise-btn{width:100%;border:2px dashed;border-radius:16px;padding:20px;font-size:15px;
+  font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;
+  background:none;font-family:var(--font)}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+@keyframes toastPop{from{opacity:0;transform:translate(-50%,16px)}to{opacity:1;transform:translate(-50%,0)}}
+.fade-up{animation:fadeUp .3s ease}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="content"></div>
+  <nav class="bottom-nav" id="bottomNav"></nav>
+</div>
+
+<script>
+/* ─── Data & Utilities ─── */
+const SK='hosei-wt-v4';
+const POSITIONS={pitcher:{label:'投手',emoji:'⚾'},fielder:{label:'野手',emoji:'🥎'}};
+const EXERCISES={
+  pitcher:{
+    '上半身':['ベンチプレス','ベントオーバーローイング','ダンベルプレス','ワンハンドダンベルロウ','ショルダープレス','アームカール','ディップス','チン・アップ'],
+    '下半身':['スクワット','ワイドスクワット','カーフレイズ','デッドリフト','ブルガリアンスクワット','片足RDL','ラテラルランジ','ヒップスラスト']
+  },
+  fielder:{
+    '上半身':['ベンチプレス','ベントオーバーローイング','ダンベルプレス','ダンベルロウ','トライセプスエクステンション','アームカール','リストカール','リストエクステンション','リスト撓屈','リスト尺屈'],
+    '下半身':['スクワット','カーフレイズ','デッドリフト','ブルガリアンスクワット','片足RDL','ラテラルランジ','ヒップスラスト']
+  }
+};
+
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function todayStr(){const d=new Date();return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
+function fmtDate(s){const d=new Date(s);const w=['日','月','火','水','木','金','土'];return`${d.getMonth()+1}/${d.getDate()}(${w[d.getDay()]})`}
+function calc80(w,r){w=parseFloat(w)||0;r=parseInt(r)||0;if(w<=0||r<=0)return 0;return Math.round(w*(1+r/30)*0.8*10)/10}
+function $(id){return document.getElementById(id)}
+function h(tag,attrs,children){
+  const el=document.createElement(tag);
+  if(attrs)Object.entries(attrs).forEach(([k,v])=>{
+    if(k==='style'&&typeof v==='object')Object.assign(el.style,v);
+    else if(k.startsWith('on'))el.addEventListener(k.slice(2).toLowerCase(),v);
+    else if(k==='className')el.className=v;
+    else if(k==='html')el.innerHTML=v;
+    else el.setAttribute(k,v);
+  });
+  if(children){
+    if(typeof children==='string')el.textContent=children;
+    else if(Array.isArray(children))children.forEach(c=>{if(c)el.appendChild(typeof c==='string'?document.createTextNode(c):c)});
+    else el.appendChild(children);
+  }
+  return el;
+}
+
+/* ─── State ─── */
+let db={players:[],sessions:[]};
+let currentView='home';
+let activePlayerId=null;
+let editSession=null;
+let compareIds=[];
+let toastTimer=null;
+
+function loadDB(){
+  try{const s=localStorage.getItem(SK);if(s)db=JSON.parse(s)}catch{}
+}
+function saveDB(){try{localStorage.setItem(SK,JSON.stringify(db))}catch{}}
+
+function showToast(msg){
+  const old=document.querySelector('.toast');if(old)old.remove();
+  clearTimeout(toastTimer);
+  const t=h('div',{className:'toast'},msg);
+  document.getElementById('app').appendChild(t);
+  toastTimer=setTimeout(()=>t.remove(),2200);
+}
+
+/* ─── SVG Icons ─── */
+const ICO={
+  back:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg>',
+  chevron:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>',
+  edit:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>',
+  trash:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>',
+  x:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
+};
+
+/* ─── Navigation ─── */
+function navigate(view,pid){
+  currentView=view;
+  if(pid!==undefined)activePlayerId=pid;
+  render();
+}
+
+function renderNav(){
+  const nav=$('bottomNav');nav.innerHTML='';
+  [{id:'home',label:'ホーム',icon:'🏠'},{id:'players',label:'選手',icon:'👤'},
+   {id:'compare',label:'比較',icon:'📊'},{id:'rankings',label:'順位',icon:'🏆'}].forEach(t=>{
+    const btn=h('button',{className:`nav-btn ${currentView===t.id?'active':''}`,onClick:()=>navigate(t.id)},[
+      h('span',{},t.icon),h('span',{},t.label)
+    ]);nav.appendChild(btn);
+  });
+}
+
+/* ─── Graph Helpers ─── */
+function makeGraph(data,labels,color,title,showGrowth){
+  if(!data||data.length===0)return null;
+  const max=Math.max(...data),min=Math.min(...data),range=max-min||1;
+  const hh=180,pL=44,pR=12,pT=14,pB=28,w=320,gw=w-pL-pR,gh=hh-pT-pB;
+  const steps=4;
+  let svg=`<svg width="100%" viewBox="0 0 ${w} ${hh}" style="display:block">`;
+  for(let i=0;i<=steps;i++){
+    const val=Math.round(min+(range/steps)*i),y=pT+gh-(gh/steps)*i;
+    svg+=`<line x1="${pL}" y1="${y}" x2="${w-pR}" y2="${y}" stroke="#E8E4DE" stroke-width="1"/>`;
+    svg+=`<text x="${pL-6}" y="${y+4}" text-anchor="end" fill="#94A3BB" font-size="9" font-family="var(--mono)">${val}</text>`;
+  }
+  const pts=data.map((v,i)=>({x:pL+(data.length===1?gw/2:(i/(data.length-1))*gw),y:pT+gh-((v-min)/range)*gh,v}));
+  if(pts.length>1){
+    svg+=`<defs><linearGradient id="g${color.replace('#','')}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${color}" stop-opacity="0.15"/><stop offset="100%" stop-color="${color}" stop-opacity="0"/></linearGradient></defs>`;
+    svg+=`<polygon points="${pts[0].x},${pT+gh} ${pts.map(p=>`${p.x},${p.y}`).join(' ')} ${pts[pts.length-1].x},${pT+gh}" fill="url(#g${color.replace('#','')})"/>`;
+    svg+=`<polyline points="${pts.map(p=>`${p.x},${p.y}`).join(' ')}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+  }
+  pts.forEach((p,i)=>{
+    svg+=`<circle cx="${p.x}" cy="${p.y}" r="4.5" fill="#FFFFFF" stroke="${color}" stroke-width="2.5"/>`;
+    svg+=`<text x="${p.x}" y="${p.y-12}" text-anchor="middle" fill="${color}" font-size="9" font-weight="700" font-family="var(--mono)">${Math.round(p.v)}</text>`;
+    if(labels&&labels[i])svg+=`<text x="${p.x}" y="${hh-6}" text-anchor="middle" fill="#94A3BB" font-size="8" font-family="var(--mono)">${labels[i]}</text>`;
+  });
+  svg+=`</svg>`;
+  
+  const growth=data.length>=2?Math.round(((data[data.length-1]-data[0])/(data[0]||1))*100):0;
+  const wrapper=h('div',{style:{marginBottom:'16px'}});
+  const hdr=h('div',{style:{display:'flex',justifyContent:'space-between',alignItems:'baseline',marginBottom:'8px',padding:'0 2px'}});
+  hdr.appendChild(h('span',{style:{fontSize:'14px',fontWeight:'700',color:'var(--navy)'}},title));
+  if(showGrowth&&data.length>=2){
+    const clr=growth>=0?'var(--green)':'var(--red)';
+    hdr.appendChild(h('span',{style:{fontSize:'13px',fontWeight:'700',fontFamily:'var(--mono)',color:clr}},`${growth>=0?'+':''}${growth}%`));
+  }
+  wrapper.appendChild(hdr);
+  const box=h('div',{style:{background:'var(--surface)',borderRadius:'14px',padding:'12px 8px',border:'1px solid var(--border)'},html:svg});
+  wrapper.appendChild(box);
+  return wrapper;
+}
+
+function makeCompareGraph(datasets,title){
+  if(!datasets||datasets.length===0)return null;
+  const allVals=datasets.flatMap(d=>d.data);if(allVals.length===0)return null;
+  const max=Math.max(...allVals),min=Math.min(...allVals),range=max-min||1;
+  const hh=200,pL=44,pR=12,pT=16,pB=28,w=320,gw=w-pL-pR,gh=hh-pT-pB;
+  const colors=['#E8652B','#3B7BF7','#2EAD6B','#9B59B6','#E84393'];
+  let svg=`<svg width="100%" viewBox="0 0 ${w} ${hh}" style="display:block">`;
+  for(let i=0;i<=4;i++){
+    const val=Math.round(min+(range/4)*i),y=pT+gh-(gh/4)*i;
+    svg+=`<line x1="${pL}" y1="${y}" x2="${w-pR}" y2="${y}" stroke="#E8E4DE" stroke-width="1"/>`;
+    svg+=`<text x="${pL-6}" y="${y+4}" text-anchor="end" fill="#94A3BB" font-size="9" font-family="var(--mono)">${val}</text>`;
+  }
+  datasets.forEach((ds,di)=>{
+    if(ds.data.length<2)return;
+    const pts=ds.data.map((v,i)=>({x:pL+(i/(ds.data.length-1))*gw,y:pT+gh-((v-min)/range)*gh}));
+    const clr=colors[di%colors.length];
+    svg+=`<polyline points="${pts.map(p=>`${p.x},${p.y}`).join(' ')}" fill="none" stroke="${clr}" stroke-width="2.5" stroke-linecap="round" opacity="0.9"/>`;
+    pts.forEach(p=>{svg+=`<circle cx="${p.x}" cy="${p.y}" r="3.5" fill="#FFF" stroke="${clr}" stroke-width="2"/>`;});
+  });
+  svg+=`</svg>`;
+  const wrapper=h('div',{style:{marginBottom:'16px'}});
+  wrapper.appendChild(h('div',{style:{fontSize:'14px',fontWeight:'700',color:'var(--navy)',marginBottom:'8px'}},title));
+  const box=h('div',{style:{background:'var(--surface)',borderRadius:'14px',padding:'12px 8px',border:'1px solid var(--border)'}});
+  box.innerHTML=svg;
+  const legend=h('div',{style:{display:'flex',flexWrap:'wrap',gap:'12px',marginTop:'8px',paddingLeft:pL+'px'}});
+  datasets.forEach((ds,i)=>{
+    const item=h('div',{style:{display:'flex',alignItems:'center',gap:'6px'}});
+    item.appendChild(h('div',{style:{width:'12px',height:'3px',borderRadius:'2px',background:colors[i%colors.length]}}));
+    item.appendChild(h('span',{style:{fontSize:'11px',color:'var(--textMid)',fontWeight:'500'}},ds.label));
+    legend.appendChild(item);
+  });
+  box.appendChild(legend);
+  wrapper.appendChild(box);
+  return wrapper;
+}
+
+/* ─── Views ─── */
+function renderHome(){
+  const el=h('div');
+  // Hero
+  const hero=h('div',{style:{background:'linear-gradient(135deg,#1B2B4B 0%,#2A3F6B 100%)',padding:'calc(env(safe-area-inset-top,20px) + 8px) 20px 24px',borderRadius:'0 0 28px 28px'}});
+  const row=h('div',{style:{display:'flex',alignItems:'center',gap:'12px'}});
+  row.appendChild(h('span',{style:{fontSize:'28px'}},'⚾'));
+  const txt=h('div');
+  txt.appendChild(h('h1',{style:{fontSize:'20px',fontWeight:'800',color:'#fff',letterSpacing:'-0.02em'}},'法政大学 野球部'));
+  txt.appendChild(h('p',{style:{fontSize:'12px',fontWeight:'600',color:'#F2845E',letterSpacing:'0.06em',marginTop:'2px'}},'WEIGHT TRAINING SYSTEM'));
+  row.appendChild(txt);hero.appendChild(row);el.appendChild(hero);
+
+  const body=h('div',{style:{padding:'16px 20px'}});
+  const pitchers=db.players.filter(p=>p.position==='pitcher').length;
+  const fielders=db.players.filter(p=>p.position==='fielder').length;
+  const thisMonth=db.sessions.filter(s=>s.date.startsWith(todayStr().slice(0,7))).length;
+
+  // Stats
+  const sg=h('div',{className:'stat-grid'});
+  [{l:'登録選手',v:db.players.length,s:`投${pitchers} / 野${fielders}`},{l:'総記録',v:db.sessions.length},{l:'今月',v:thisMonth,a:true}].forEach(st=>{
+    const box=h('div',{className:`stat-box ${st.a?'accent':''}`});
+    box.appendChild(h('div',{className:'label'},st.l));
+    box.appendChild(h('div',{className:'value'},''+st.v));
+    if(st.s)box.appendChild(h('div',{className:'sub'},st.s));
+    sg.appendChild(box);
+  });
+  body.appendChild(sg);
+
+  // Quick actions
+  const actions=h('div',{style:{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'10px',marginBottom:'24px'}});
+  const mkAction=(emoji,label,color,bg,borderClr,onClick)=>{
+    const btn=h('button',{style:{background:bg,borderRadius:'16px',padding:'20px 14px',display:'flex',flexDirection:'column',alignItems:'center',gap:'8px',border:`1px solid ${borderClr}`,cursor:'pointer',fontFamily:'var(--font)'},onClick},[
+      h('span',{style:{fontSize:'24px'}},emoji),h('span',{style:{fontSize:'13px',fontWeight:'700',color}},label)
+    ]);return btn;
+  };
+  actions.appendChild(mkAction('👤','選手管理','var(--orange)','var(--orangePale)','rgba(232,101,43,0.12)',()=>navigate('players')));
+  actions.appendChild(mkAction('📊','データ比較','var(--blue)','var(--bluePale)','rgba(59,123,247,0.12)',()=>navigate('compare')));
+  body.appendChild(actions);
+
+  // Recent
+  body.appendChild(h('h2',{style:{fontSize:'15px',fontWeight:'700',color:'var(--navy)',marginBottom:'10px'}},'最近の記録'));
+  const recent=[...db.sessions].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5);
+  if(recent.length===0){
+    body.appendChild(h('p',{style:{textAlign:'center',padding:'32px 0',color:'var(--textLight)',fontSize:'13px'}},'まだ記録がありません'));
+  }else{
+    recent.forEach(s=>{
+      const player=db.players.find(p=>p.id===s.playerId);if(!player)return;
+      const vol=s.exercises.reduce((sum,ex)=>sum+ex.sets.reduce((ss,st)=>ss+(parseFloat(st.weight)||0)*(parseInt(st.reps)||0),0),0);
+      const posClr=player.position==='pitcher'?'var(--orange)':'var(--blue)';
+      const card=h('div',{className:'card clickable fade-up',onClick:()=>navigate('playerDetail',player.id)});
+      const row=h('div',{style:{display:'flex',justifyContent:'space-between',alignItems:'center'}});
+      const left=h('div',{style:{display:'flex',alignItems:'center',gap:'12px'}});
+      const badge=h('div',{className:`num-badge ${player.position}`,style:{width:'38px',height:'38px',fontSize:'14px'}},player.number||'?');
+      left.appendChild(badge);
+      const info=h('div');
+      info.appendChild(h('div',{style:{fontSize:'14px',fontWeight:'600',color:'var(--navy)'}},player.name));
+      info.appendChild(h('div',{style:{fontSize:'11px',color:'var(--textLight)',marginTop:'1px'}},`${fmtDate(s.date)} · ${s.exercises.length}種目`));
+      left.appendChild(info);row.appendChild(left);
+      const right=h('div',{style:{textAlign:'right'}});
+      right.appendChild(h('div',{style:{fontSize:'16px',fontWeight:'800',fontFamily:'var(--mono)',color:posClr}},Math.round(vol).toLocaleString()));
+      right.appendChild(h('div',{style:{fontSize:'10px',color:'var(--textLight)'}},'kg'));
+      row.appendChild(right);card.appendChild(row);body.appendChild(card);
+    });
+  }
+  el.appendChild(body);return el;
+}
+
+function renderPlayers(){
+  const el=h('div');
+  // Header
+  const hdr=h('div',{className:'header'});
+  const hdrLeft=h('div');
+  hdrLeft.appendChild(h('h1',{},'選手一覧'));
+  hdrLeft.appendChild(h('div',{className:'sub'},`${db.players.length}/200名`));
+  hdr.appendChild(hdrLeft);
+  const addBtn=h('button',{className:'btn-primary',onClick:()=>showPlayerForm()},[h('span',{style:{fontSize:'16px',lineHeight:'1'}},'+'),document.createTextNode(' 登録')]);
+  hdr.appendChild(addBtn);el.appendChild(hdr);
+
+  const body=h('div',{style:{padding:'12px 20px'}});
+  // Search
+  const searchWrap=h('div',{style:{position:'relative',marginBottom:'12px'}});
+  searchWrap.appendChild(h('span',{style:{position:'absolute',left:'14px',top:'50%',transform:'translateY(-50%)',fontSize:'14px'}},'🔍'));
+  const searchInput=h('input',{className:'input-box',style:{paddingLeft:'40px',fontSize:'13px'},placeholder:'名前・背番号で検索'});
+  searchWrap.appendChild(searchInput);body.appendChild(searchWrap);
+
+  let filter='all';
+  const pills=h('div',{style:{display:'flex',gap:'6px',marginBottom:'14px'}});
+  const list=h('div');
+
+  function renderList(){
+    list.innerHTML='';
+    const filtered=db.players
+      .filter(p=>filter==='all'||p.position===filter)
+      .filter(p=>{const q=searchInput.value;return!q||p.name.includes(q)||(p.number&&p.number.includes(q))})
+      .sort((a,b)=>(parseInt(a.number)||999)-(parseInt(b.number)||999));
+    if(filtered.length===0){list.appendChild(h('p',{style:{textAlign:'center',padding:'40px',color:'var(--textLight)',fontSize:'13px'}},'選手が見つかりません'));return}
+    filtered.forEach(p=>{
+      const sessions=db.sessions.filter(s=>s.playerId===p.id);
+      const card=h('div',{className:'card clickable fade-up',onClick:()=>navigate('playerDetail',p.id)});
+      const row=h('div',{style:{display:'flex',justifyContent:'space-between',alignItems:'center'}});
+      const left=h('div',{style:{display:'flex',alignItems:'center',gap:'12px'}});
+      left.appendChild(h('div',{className:`num-badge ${p.position}`},p.number||'–'));
+      const info=h('div');
+      info.appendChild(h('div',{style:{fontSize:'14px',fontWeight:'600',color:'var(--navy)'}},p.name));
+      const meta=h('div',{style:{display:'flex',alignItems:'center',gap:'6px',marginTop:'3px'}});
+      meta.appendChild(h('span',{className:`pos-badge ${p.position}`},POSITIONS[p.position].label));
+      meta.appendChild(h('span',{style:{fontSize:'11px',color:'var(--textLight)'}},`${p.year}年 · ${sessions.length}回`));
+      info.appendChild(meta);left.appendChild(info);row.appendChild(left);
+      row.appendChild(h('span',{html:ICO.chevron,style:{color:'var(--textLight)'}}));
+      card.appendChild(row);list.appendChild(card);
+    });
+  }
+
+  function setPills(){
+    pills.innerHTML='';
+    [['all','全員','default'],['pitcher','投手','orange'],['fielder','野手','blue']].forEach(([val,label,cls])=>{
+      pills.appendChild(h('button',{className:`pill ${filter===val?'active':''} ${cls}`,onClick:()=>{filter=val;setPills();renderList()}},label));
+    });
+  }
+  setPills();body.appendChild(pills);
+  searchInput.addEventListener('input',renderList);
+  renderList();body.appendChild(list);el.appendChild(body);
+  return el;
+}
+
+function showPlayerForm(){
+  const overlay=h('div',{className:'modal-overlay'});
+  const sheet=h('div',{className:'modal-sheet'});
+  const hdr=h('div',{style:{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:'20px'}});
+  hdr.appendChild(h('h3',{style:{fontSize:'18px',fontWeight:'700',color:'var(--navy)'}},'選手登録'));
+  hdr.appendChild(h('button',{style:{background:'none',border:'none',fontSize:'20px',color:'var(--textLight)',cursor:'pointer'},onClick:()=>overlay.remove()},'✕'));
+  sheet.appendChild(hdr);
+
+  const form={name:'',number:'',position:'pitcher',year:'1'};
+  const nameInput=h('input',{className:'input-box',placeholder:'山田 太郎',style:{marginBottom:'12px'}});
+  sheet.appendChild(h('label',{style:{fontSize:'12px',fontWeight:'600',color:'var(--textMid)',display:'block',marginBottom:'6px'}},'名前'));
+  sheet.appendChild(nameInput);
+
+  const row2=h('div',{style:{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'12px',marginBottom:'12px'}});
+  const numInput=h('input',{className:'input-box mono',type:'number',placeholder:'1'});
+  const numWrap=h('div');numWrap.appendChild(h('label',{style:{fontSize:'12px',fontWeight:'600',color:'var(--textMid)',display:'block',marginBottom:'6px'}},'背番号'));
+  numWrap.appendChild(numInput);row2.appendChild(numWrap);
+  const yearSel=h('select',{className:'select-box'});
+  ['1','2','3','4'].forEach(y=>{const o=h('option',{value:y},y+'年');yearSel.appendChild(o)});
+  const yearWrap=h('div');yearWrap.appendChild(h('label',{style:{fontSize:'12px',fontWeight:'600',color:'var(--textMid)',display:'block',marginBottom:'6px'}},'学年'));
+  yearWrap.appendChild(yearSel);row2.appendChild(yearWrap);
+  sheet.appendChild(row2);
+
+  sheet.appendChild(h('label',{style:{fontSize:'12px',fontWeight:'600',color:'var(--textMid)',display:'block',marginBottom:'8px'}},'ポジション'));
+  const posRow=h('div',{style:{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'8px',marginBottom:'20px'}});
+  let posSelected='pitcher';
+  function renderPosButtons(){
+    posRow.innerHTML='';
+    ['pitcher','fielder'].forEach(k=>{
+      const sel=posSelected===k;const clr=k==='pitcher'?'var(--orange)':'var(--blue)';
+      const bg=k==='pitcher'?'var(--orangePale)':'var(--bluePale)';
+      posRow.appendChild(h('button',{style:{padding:'14px',borderRadius:'14px',border:`2px solid ${sel?clr:'var(--border)'}`,
+        background:sel?bg:'var(--surface)',color:sel?clr:'var(--textLight)',fontSize:'15px',fontWeight:'700',
+        cursor:'pointer',fontFamily:'var(--font)'},onClick:()=>{posSelected=k;renderPosButtons()}},
+        `${POSITIONS[k].emoji} ${POSITIONS[k].label}`));
+    });
+  }
+  renderPosButtons();sheet.appendChild(posRow);
+
+  const submitBtn=h('button',{className:'btn-primary btn-full',onClick:()=>{
+    const name=nameInput.value.trim();if(!name)return;
+    if(db.players.length>=200)return showToast('選手は200名まで');
+    db.players.push({id:uid(),name,number:numInput.value,position:posSelected,year:yearSel.value,createdAt:todayStr()});
+    saveDB();overlay.remove();showToast(`${name}を登録しました`);render();
+  }},'登録する');
+  sheet.appendChild(submitBtn);
+  overlay.appendChild(sheet);overlay.addEventListener('click',e=>{if(e.target===overlay)overlay.remove()});
+  document.getElementById('app').appendChild(overlay);
+  nameInput.focus();
+}
+
+function renderPlayerDetail(){
+  const player=db.players.find(p=>p.id===activePlayerId);
+  if(!player)return h('div',{style:{padding:'20px'}},'選手が見つかりません');
+  const sessions=db.sessions.filter(s=>s.playerId===activePlayerId).sort((a,b)=>b.date.localeCompare(a.date));
+  const posClr=player.position==='pitcher'?'var(--orange)':'var(--blue)';
+  const el=h('div');
+
+  // Header
+  const hdr=h('div',{className:'header'});
+  const hdrLeft=h('div',{style:{display:'flex',alignItems:'center',gap:'10px'}});
+  hdrLeft.appendChild(h('button',{className:'btn-back',html:ICO.back,onClick:()=>navigate('players')}));
+  const hdrInfo=h('div');
+  hdrInfo.appendChild(h('h1',{},player.name));
+  hdrInfo.appendChild(h('div',{className:'sub'},`#${player.number||'?'} ${POSITIONS[player.position].label} ${player.year}年`));
+  hdrLeft.appendChild(hdrInfo);hdr.appendChild(hdrLeft);
+  hdr.appendChild(h('button',{className:`btn-primary ${player.position==='fielder'?'blue':''}`,onClick:()=>{editSession=null;navigate('record',activePlayerId)}},[
+    h('span',{style:{fontSize:'16px',lineHeight:'1'}},'+'),document.createTextNode(' 記録')]));
+  el.appendChild(hdr);
+
+  const body=h('div',{style:{padding:'16px 20px'}});
+  // Stats
+  const totalVol=sessions.reduce((s,sess)=>s+sess.exercises.reduce((es,ex)=>es+ex.sets.reduce((ss,st)=>ss+(parseFloat(st.weight)||0)*(parseInt(st.reps)||0),0),0),0);
+  const exHistory={};
+  sessions.forEach(s=>s.exercises.forEach(ex=>{
+    if(!exHistory[ex.name])exHistory[ex.name]=[];
+    const maxW=Math.max(...ex.sets.map(st=>parseFloat(st.weight)||0));
+    if(maxW>0)exHistory[ex.name].push({date:s.date,maxWeight:maxW});
+  }));
+  Object.values(exHistory).forEach(arr=>arr.sort((a,b)=>a.date.localeCompare(b.date)));
+
+  const sg=h('div',{className:'stat-grid'});
+  [{l:'記録回数',v:sessions.length,s:'回'},{l:'総ボリューム',v:totalVol>10000?Math.round(totalVol/1000)+'k':Math.round(totalVol).toLocaleString(),s:'kg',a:true},{l:'種目',v:Object.keys(exHistory).length,s:'種目'}].forEach(st=>{
+    const box=h('div',{className:`stat-box ${st.a?'accent':''}`});
+    box.appendChild(h('div',{className:'label'},st.l));box.appendChild(h('div',{className:'value'},''+st.v));
+    if(st.s)box.appendChild(h('div',{className:'sub'},st.s));sg.appendChild(box);
+  });
+  body.appendChild(sg);
+
+  // Graphs
+  const exKeys=Object.keys(exHistory);
+  if(exKeys.length>0){
+    body.appendChild(h('h3',{style:{fontSize:'15px',fontWeight:'700',color:'var(--navy)',marginBottom:'12px'}},'MAX重量の推移'));
+    exKeys.slice(0,6).forEach(name=>{
+      const hist=exHistory[name];
+      const g=makeGraph(hist.map(hh=>hh.maxWeight),hist.map(hh=>fmtDate(hh.date)),player.position==='pitcher'?'#E8652B':'#3B7BF7',name,true);
+      if(g)body.appendChild(g);
+    });
+  }
+
+  // History
+  body.appendChild(h('h3',{style:{fontSize:'15px',fontWeight:'700',color:'var(--navy)',marginBottom:'12px'}},'トレーニング履歴'));
+  if(sessions.length===0){body.appendChild(h('p',{style:{textAlign:'center',padding:'32px',color:'var(--textLight)',fontSize:'13px'}},'まだ記録がありません'))}
+  sessions.forEach(s=>{
+    const vol=s.exercises.reduce((sum,ex)=>sum+ex.sets.reduce((ss,st)=>ss+(parseFloat(st.weight)||0)*(parseInt(st.reps)||0),0),0);
+    const card=h('div',{className:'card'});
+    const row=h('div',{style:{display:'flex',justifyContent:'space-between',alignItems:'flex-start'}});
+    const left=h('div',{style:{flex:'1'}});
+    left.appendChild(h('div',{style:{fontSize:'13px',fontWeight:'600',color:'var(--navy)'}},fmtDate(s.date)));
+    left.appendChild(h('div',{style:{fontSize:'11px',color:'var(--textLight)',marginTop:'2px',lineHeight:'1.5'}},s.exercises.map(e=>e.name).join(' · ')));
+    left.appendChild(h('div',{style:{fontSize:'13px',fontFamily:'var(--mono)',color:posClr,marginTop:'4px',fontWeight:'700'}},Math.round(vol).toLocaleString()+' kg'));
+    row.appendChild(left);
+    const btns=h('div',{style:{display:'flex',gap:'2px',flexShrink:'0'}});
+    btns.appendChild(h('button',{className:'icon-btn',style:{color:'var(--textLight)'},html:ICO.edit,onClick:()=>{editSession=s;navigate('record',activePlayerId)}}));
+    btns.appendChild(h('button',{className:'icon-btn',style:{color:'var(--red)',opacity:'0.6'},html:ICO.trash,onClick:()=>{
+      db.sessions=db.sessions.filter(ss=>ss.id!==s.id);saveDB();showToast('削除しました');render();
+    }}));
+    row.appendChild(btns);card.appendChild(row);body.appendChild(card);
+  });
+  el.appendChild(body);return el;
+}
+
+function renderRecord(){
+  const player=db.players.find(p=>p.id===activePlayerId);
+  if(!player)return h('div',{},'エラー');
+  const categories=EXERCISES[player.position]||{};
+  const posClr=player.position==='pitcher'?'var(--orange)':'var(--blue)';
+  const posClrHex=player.position==='pitcher'?'#E8652B':'#3B7BF7';
+  const posBg=player.position==='pitcher'?'var(--orangePale)':'var(--bluePale)';
+
+  let data=editSession?JSON.parse(JSON.stringify(editSession)):{id:uid(),playerId:activePlayerId,date:todayStr(),exercises:[],note:''};
+
+  const el=h('div');
+  function rerender(){el.innerHTML='';el.appendChild(buildContent())}
+
+  function buildContent(){
+    const frag=h('div');
+    // Header
+    const hdr=h('div',{className:'header'});
+    const hdrLeft=h('div',{style:{display:'flex',alignItems:'center',gap:'10px'}});
+    hdrLeft.appendChild(h('button',{className:'btn-back',html:ICO.back,onClick:()=>navigate('playerDetail',activePlayerId)}));
+    const hdrInfo=h('div');
+    hdrInfo.appendChild(h('h1',{},editSession?'記録を編集':'トレーニング記録'));
+    hdrInfo.appendChild(h('div',{className:'sub'},player.name));
+    hdrLeft.appendChild(hdrInfo);hdr.appendChild(hdrLeft);
+    hdr.appendChild(h('button',{className:`btn-primary ${player.position==='fielder'?'blue':''}`,onClick:()=>{
+      const exists=db.sessions.find(s=>s.id===data.id);
+      if(exists)db.sessions=db.sessions.map(s=>s.id===data.id?data:s);
+      else db.sessions.push(data);
+      saveDB();editSession=null;navigate('playerDetail',activePlayerId);showToast('保存しました');
+    }},'保存'));
+    frag.appendChild(hdr);
+
+    const body=h('div',{style:{padding:'16px 20px'}});
+    // Date
+    const dateCard=h('div',{className:'card',style:{marginBottom:'12px'}});
+    dateCard.appendChild(h('label',{style:{fontSize:'12px',fontWeight:'600',color:'var(--textMid)',display:'block',marginBottom:'8px'}},'📅 トレーニング日'));
+    const dateInput=h('input',{type:'date',className:'input-box mono',style:{fontSize:'16px'},value:data.date});
+    dateInput.addEventListener('change',e=>{data.date=e.target.value});
+    dateCard.appendChild(dateInput);body.appendChild(dateCard);
+
+    // Volume summary
+    const totalVol=data.exercises.reduce((sum,ex)=>sum+ex.sets.reduce((s,st)=>s+(parseFloat(st.weight)||0)*(parseInt(st.reps)||0),0),0);
+    if(totalVol>0){
+      const volBar=h('div',{style:{background:posBg,borderRadius:'16px',padding:'16px 20px',marginBottom:'16px',display:'flex',justifyContent:'space-between',alignItems:'center',border:`1px solid ${posClrHex}20`}});
+      const volLeft=h('div');
+      volLeft.appendChild(h('div',{style:{fontSize:'11px',fontWeight:'600',color:'var(--textMid)',marginBottom:'2px'}},'合計ボリューム'));
+      volLeft.appendChild(h('div',{style:{fontSize:'13px',color:'var(--textMid)'}},`全 ${data.exercises.length} 種目`));
+      volBar.appendChild(volLeft);
+      volBar.appendChild(h('div',{style:{fontSize:'26px',fontWeight:'800',fontFamily:'var(--mono)',color:posClr},html:`${Math.round(totalVol).toLocaleString()} <span style="font-size:14px">kg</span>`}));
+      body.appendChild(volBar);
+    }
+
+    // Exercise cards
+    data.exercises.forEach((ex,ei)=>{
+      const exVol=ex.sets.reduce((s,st)=>s+(parseFloat(st.weight)||0)*(parseInt(st.reps)||0),0);
+      const exCard=h('div',{className:'card fade-up',style:{padding:'18px 18px 14px',marginBottom:'12px'}});
+      // Exercise header
+      const exHdr=h('div',{style:{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:'14px'}});
+      const exLeft=h('div',{style:{display:'flex',alignItems:'center',gap:'10px'}});
+      exLeft.appendChild(h('div',{style:{width:'5px',height:'28px',borderRadius:'3px',background:posClr}}));
+      exLeft.appendChild(h('span',{style:{fontSize:'16px',fontWeight:'700',color:'var(--navy)'}},ex.name));
+      exHdr.appendChild(exLeft);
+      const exRight=h('div',{style:{display:'flex',alignItems:'center',gap:'8px'}});
+      if(exVol>0)exRight.appendChild(h('span',{style:{fontSize:'12px',fontFamily:'var(--mono)',color:posClr,fontWeight:'700',background:posBg,padding:'4px 10px',borderRadius:'8px'}},Math.round(exVol).toLocaleString()+' kg'));
+      exRight.appendChild(h('button',{className:'icon-btn',style:{color:'var(--red)',opacity:'0.4'},html:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>',
+        onClick:()=>{data.exercises.splice(ei,1);rerender()}}));
+      exHdr.appendChild(exRight);exCard.appendChild(exHdr);
+
+      // Column headers
+      const colHdr=h('div',{style:{display:'grid',gridTemplateColumns:'28px 1fr 1fr 72px 28px',gap:'8px',marginBottom:'8px',padding:'0 2px'}});
+      ['','重量','回数','80%1RM',''].forEach((t,i)=>{
+        colHdr.appendChild(h('span',{style:{fontSize:'10px',fontWeight:'600',color:i===3?'var(--orange)':'var(--textLight)',textAlign:'center',fontFamily:'var(--mono)',letterSpacing:'0.04em'}},t));
+      });
+      exCard.appendChild(colHdr);
+
+      // Set rows
+      ex.sets.forEach((set,si)=>{
+        const rm80=calc80(set.weight,set.reps);
+        const row=h('div',{style:{display:'grid',gridTemplateColumns:'28px 1fr 1fr 72px 28px',gap:'8px',alignItems:'center',marginBottom:'8px'}});
+        row.appendChild(h('div',{style:{width:'24px',height:'24px',borderRadius:'8px',background:'var(--surface)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:'11px',fontWeight:'700',color:'var(--textLight)',fontFamily:'var(--mono)'}},(si+1).toString()));
+        
+        // Weight input
+        const wWrap=h('div',{style:{position:'relative'}});
+        const wInput=h('input',{type:'number',inputMode:'decimal',className:'cell-input',value:set.weight||'',placeholder:'0'});
+        wInput.addEventListener('input',e=>{set.weight=e.target.value;rerender()});
+        wInput.addEventListener('focus',e=>{e.target.style.borderColor=posClrHex;e.target.style.boxShadow=`0 0 0 3px ${posClrHex}18`});
+        wInput.addEventListener('blur',e=>{e.target.style.borderColor='';e.target.style.boxShadow=''});
+        wWrap.appendChild(wInput);wWrap.appendChild(h('span',{className:'cell-unit'},'kg'));row.appendChild(wWrap);
+
+        // Reps input
+        const rWrap=h('div',{style:{position:'relative'}});
+        const rInput=h('input',{type:'number',inputMode:'numeric',className:'cell-input',value:set.reps||'',placeholder:'0'});
+        rInput.addEventListener('input',e=>{set.reps=e.target.value;rerender()});
+        rInput.addEventListener('focus',e=>{e.target.style.borderColor=posClrHex;e.target.style.boxShadow=`0 0 0 3px ${posClrHex}18`});
+        rInput.addEventListener('blur',e=>{e.target.style.borderColor='';e.target.style.boxShadow=''});
+        rWrap.appendChild(rInput);rWrap.appendChild(h('span',{className:'cell-unit'},'回'));row.appendChild(rWrap);
+
+        // 80% 1RM
+        row.appendChild(h('div',{className:`rm-box ${rm80>0?'active':'}`},rm80>0?rm80.toString():'–'));
+        
+        // Delete set
+        row.appendChild(h('button',{className:'icon-btn',style:{color:'var(--textLight)',opacity:'0.6'},html:ICO.x,onClick:()=>{ex.sets.splice(si,1);rerender()}}));
+        exCard.appendChild(row);
+      });
+
+      // Add set
+      exCard.appendChild(h('button',{className:'dashed-btn',style:{marginTop:'6px',borderColor:`${posClrHex}30`,color:posClr},onClick:()=>{
+        const last=ex.sets[ex.sets.length-1];ex.sets.push({weight:last?.weight||'',reps:last?.reps||''});rerender();
+      }},'+ セット追加'));
+      body.appendChild(exCard);
+    });
+
+    // Add exercise button
+    body.appendChild(h('button',{className:'add-exercise-btn',style:{borderColor:`${posClrHex}40`,color:posClr,background:posBg,marginBottom:'16px'},onClick:()=>showExercisePicker(categories,player.position,name=>{
+      data.exercises.push({id:uid(),name,sets:[{weight:'',reps:''}]});rerender();
+    })},'+ 種目を追加する'));
+
+    // Note
+    const noteCard=h('div',{className:'card'});
+    noteCard.appendChild(h('label',{style:{fontSize:'12px',fontWeight:'600',color:'var(--textMid)',display:'block',marginBottom:'8px'}},'📝 メモ'));
+    const noteArea=h('textarea',{className:'input-box',rows:'3',placeholder:'コンディション、感想など',style:{resize:'vertical'}});
+    noteArea.value=data.note||'';noteArea.addEventListener('input',e=>{data.note=e.target.value});
+    noteCard.appendChild(noteArea);body.appendChild(noteCard);
+
+    frag.appendChild(body);return frag;
+  }
+  el.appendChild(buildContent());return el;
+}
+
+function showExercisePicker(categories,position,onSelect){
+  const overlay=h('div',{className:'modal-overlay'});
+  const sheet=h('div',{className:'modal-sheet'});
+  const hdr=h('div',{style:{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:'16px'}});
+  hdr.appendChild(h('h3',{style:{fontSize:'18px',fontWeight:'700',color:'var(--navy)'}},'種目を選択'));
+  hdr.appendChild(h('button',{style:{background:'none',border:'none',fontSize:'20px',color:'var(--textLight)',cursor:'pointer'},onClick:()=>overlay.remove()},'✕'));
+  sheet.appendChild(hdr);
+
+  const cats=Object.keys(categories);
+  let activeCat=cats[0]||'';
+  const pillRow=h('div',{style:{display:'flex',gap:'6px',marginBottom:'14px'}});
+  const listDiv=h('div',{style:{display:'flex',flexDirection:'column',gap:'6px'}});
+
+  function renderCatList(){
+    pillRow.innerHTML='';listDiv.innerHTML='';
+    cats.forEach(cat=>{
+      pillRow.appendChild(h('button',{className:`pill ${activeCat===cat?'active':''} ${position==='pitcher'?'orange':'blue'}`,onClick:()=>{activeCat=cat;renderCatList()}},cat));
+    });
+    (categories[activeCat]||[]).forEach(name=>{
+      listDiv.appendChild(h('button',{style:{background:'var(--surface)',border:'1.5px solid var(--border)',borderRadius:'14px',padding:'14px 18px',color:'var(--navy)',fontSize:'14px',fontWeight:'500',textAlign:'left',cursor:'pointer',fontFamily:'var(--font)'},onClick:()=>{onSelect(name);overlay.remove()}},name));
+    });
+  }
+  renderCatList();sheet.appendChild(pillRow);sheet.appendChild(listDiv);
+
+  // Custom
+  const customRow=h('div',{style:{marginTop:'16px',display:'flex',gap:'8px'}});
+  const customInput=h('input',{className:'input-box',placeholder:'カスタム種目名',style:{flex:'1',fontSize:'13px'}});
+  customRow.appendChild(customInput);
+  const posClr=position==='pitcher'?'var(--orange)':'var(--blue)';
+  customRow.appendChild(h('button',{className:`btn-primary ${position==='fielder'?'blue':''}`,style:{padding:'12px 20px',fontSize:'13px',whiteSpace:'nowrap'},onClick:()=>{
+    if(customInput.value.trim()){onSelect(customInput.value.trim());overlay.remove()}
+  }},'追加'));
+  sheet.appendChild(customRow);
+
+  overlay.appendChild(sheet);overlay.addEventListener('click',e=>{if(e.target===overlay)overlay.remove()});
+  document.getElementById('app').appendChild(overlay);
+}
+
+function renderCompare(){
+  const el=h('div');
+  const hdr=h('div',{className:'header'});
+  const hdrInfo=h('div');hdrInfo.appendChild(h('h1',{},'データ比較'));
+  hdrInfo.appendChild(h('div',{className:'sub'},'選手を選んで種目ごとに比較'));
+  hdr.appendChild(hdrInfo);el.appendChild(hdr);
+
+  const body=h('div',{style:{padding:'12px 20px'}});
+  let filter='all';
+
+  const pillRow=h('div',{style:{display:'flex',gap:'6px',marginBottom:'12px'}});
+  const playerBtns=h('div',{style:{display:'flex',flexWrap:'wrap',gap:'6px',marginBottom:'16px'}});
+  const resultDiv=h('div');
+
+  function togglePlayer(id){
+    if(compareIds.includes(id))compareIds=compareIds.filter(i=>i!==id);
+    else if(compareIds.length<5)compareIds.push(id);
+    rebuildAll();
+  }
+
+  function rebuildAll(){
+    pillRow.innerHTML='';playerBtns.innerHTML='';resultDiv.innerHTML='';
+    [['all','全員','default'],['pitcher','投手','orange'],['fielder','野手','blue']].forEach(([val,label,cls])=>{
+      pillRow.appendChild(h('button',{className:`pill ${filter===val?'active':''} ${cls}`,onClick:()=>{filter=val;rebuildAll()}},label));
+    });
+    const filtered=db.players.filter(p=>filter==='all'||p.position===filter);
+    filtered.forEach(p=>{
+      const sel=compareIds.includes(p.id);const clr=p.position==='pitcher'?'var(--orange)':'var(--blue)';
+      const bg=p.position==='pitcher'?'var(--orangePale)':'var(--bluePale)';
+      playerBtns.appendChild(h('button',{style:{padding:'7px 14px',borderRadius:'10px',fontSize:'12px',fontWeight:'600',
+        background:sel?bg:'var(--surface)',color:sel?clr:'var(--textLight)',border:`1.5px solid ${sel?clr:'var(--border)'}`,
+        cursor:'pointer',fontFamily:'var(--font)',transition:'all .2s'},onClick:()=>togglePlayer(p.id)},
+        `#${p.number||'?'} ${p.name}`));
+    });
+
+    const selected=db.players.filter(p=>compareIds.includes(p.id));
+    if(selected.length<2){
+      resultDiv.appendChild(h('p',{style:{textAlign:'center',padding:'40px',color:'var(--textLight)',fontSize:'13px'}},'2名以上の選手を選択してください（最大5名）'));
+      return;
+    }
+    // Exercise selector
+    const allEx=new Set();
+    db.sessions.filter(s=>compareIds.includes(s.playerId)).forEach(s=>s.exercises.forEach(e=>allEx.add(e.name)));
+    const exList=[...allEx].sort();
+
+    const selWrap=h('div',{style:{marginBottom:'12px'}});
+    selWrap.appendChild(h('label',{style:{fontSize:'12px',fontWeight:'600',color:'var(--textMid)',display:'block',marginBottom:'6px'}},'比較する種目'));
+    const exSel=h('select',{className:'select-box'});
+    exSel.appendChild(h('option',{value:''},'種目を選択...'));
+    exList.forEach(e=>{exSel.appendChild(h('option',{value:e},e))});
+    exSel.addEventListener('change',()=>renderCompareResults(exSel.value,selected,resultArea));
+    selWrap.appendChild(exSel);resultDiv.appendChild(selWrap);
+
+    const resultArea=h('div');resultDiv.appendChild(resultArea);
+  }
+
+  function renderCompareResults(exercise,players,container){
+    container.innerHTML='';if(!exercise)return;
+    const datasets=players.map(player=>{
+      const sessions=db.sessions.filter(s=>s.playerId===player.id).sort((a,b)=>a.date.localeCompare(b.date));
+      const data=[];
+      sessions.forEach(s=>{s.exercises.filter(e=>e.name===exercise).forEach(ex=>{
+        const maxW=Math.max(...ex.sets.map(st=>parseFloat(st.weight)||0));if(maxW>0)data.push(maxW);
+      })});
+      return{label:`#${player.number||'?'} ${player.name}`,data};
+    }).filter(d=>d.data.length>0);
+
+    if(datasets.length>0){
+      const g=makeCompareGraph(datasets,`${exercise} — MAX重量推移`);
+      if(g)container.appendChild(g);
+    }
+
+    // Growth table
+    const growthData=players.map(player=>{
+      const sessions=db.sessions.filter(s=>s.playerId===player.id).sort((a,b)=>a.date.localeCompare(b.date));
+      const weights=[];
+      sessions.forEach(s=>{s.exercises.filter(e=>e.name===exercise).forEach(ex=>{
+        const maxW=Math.max(...ex.sets.map(st=>parseFloat(st.weight)||0));if(maxW>0)weights.push(maxW);
+      })});
+      const first=weights[0]||0,last=weights[weights.length-1]||0;
+      const growth=first>0?Math.round(((last-first)/first)*100):0;
+      return{player,first,last,growth,count:weights.length};
+    }).filter(r=>r.count>0).sort((a,b)=>b.growth-a.growth);
+
+    if(growthData.length>0){
+      container.appendChild(h('h3',{style:{fontSize:'15px',fontWeight:'700',color:'var(--navy)',marginBottom:'10px',marginTop:'20px'}},'伸び率'));
+      growthData.forEach((r,i)=>{
+        const medals=['🥇','🥈','🥉'];
+        const card=h('div',{className:'card'});
+        const row=h('div',{style:{display:'flex',justifyContent:'space-between',alignItems:'center'}});
+        const left=h('div',{style:{display:'flex',alignItems:'center',gap:'10px'}});
+        left.appendChild(h('span',{style:{fontSize:i<3?'18px':'14px',fontWeight:'800',fontFamily:'var(--mono)',width:'28px',textAlign:'center',
+          color:i===0?'#FFD700':i===1?'#AAB2BD':i===2?'#CD7F32':'var(--textLight)'}},medals[i]||(i+1).toString()));
+        const info=h('div');
+        info.appendChild(h('div',{style:{fontSize:'13px',fontWeight:'600',color:'var(--navy)'}},r.player.name));
+        info.appendChild(h('div',{style:{fontSize:'11px',color:'var(--textLight)',fontFamily:'var(--mono)'}},`${r.first} → ${r.last} kg`));
+        left.appendChild(info);row.appendChild(left);
+        row.appendChild(h('span',{style:{fontSize:'18px',fontWeight:'800',fontFamily:'var(--mono)',
+          color:r.growth>0?'var(--green)':r.growth<0?'var(--red)':'var(--textLight)'}},
+          `${r.growth>0?'+':''}${r.growth}%`));
+        card.appendChild(row);container.appendChild(card);
+      });
+    }
+  }
+
+  rebuildAll();body.appendChild(pillRow);body.appendChild(playerBtns);body.appendChild(resultDiv);
+  el.appendChild(body);return el;
+}
+
+function renderRankings(){
+  const el=h('div');
+  const hdr=h('div',{className:'header'});
+  const hdrInfo=h('div');hdrInfo.appendChild(h('h1',{},'ランキング'));
+  hdrInfo.appendChild(h('div',{className:'sub'},'種目別MAX重量ランキング'));
+  hdr.appendChild(hdrInfo);el.appendChild(hdr);
+
+  const body=h('div',{style:{padding:'12px 20px'}});
+  let filter='all';
+  const pillRow=h('div',{style:{display:'flex',gap:'6px',marginBottom:'12px'}});
+  const resultDiv=h('div');
+
+  const allEx=new Set();db.sessions.forEach(s=>s.exercises.forEach(e=>allEx.add(e.name)));
+  const exList=[...allEx].sort();
+
+  function rebuild(){
+    pillRow.innerHTML='';resultDiv.innerHTML='';
+    [['all','全員','default'],['pitcher','投手','orange'],['fielder','野手','blue']].forEach(([val,label,cls])=>{
+      pillRow.appendChild(h('button',{className:`pill ${filter===val?'active':''} ${cls}`,onClick:()=>{filter=val;rebuild()}},label));
+    });
+    const selWrap=h('div',{style:{marginBottom:'12px'}});
+    selWrap.appendChild(h('label',{style:{fontSize:'12px',fontWeight:'600',color:'var(--textMid)',display:'block',marginBottom:'6px'}},'種目'));
+    const exSel=h('select',{className:'select-box'});
+    exSel.appendChild(h('option',{value:''},'種目を選択...'));
+    exList.forEach(e=>{exSel.appendChild(h('option',{value:e},e))});
+    const rankList=h('div',{style:{marginTop:'8px'}});
+    exSel.addEventListener('change',()=>{
+      rankList.innerHTML='';const exercise=exSel.value;if(!exercise)return;
+      const rankings=db.players.filter(p=>filter==='all'||p.position===filter).map(player=>{
+        let maxWeight=0,count=0;
+        db.sessions.filter(s=>s.playerId===player.id).forEach(s=>{
+          s.exercises.filter(e=>e.name===exercise).forEach(ex=>{count++;ex.sets.forEach(st=>{const w=parseFloat(st.weight)||0;if(w>maxWeight)maxWeight=w})});
+        });
+        return{player,maxWeight,count};
+      }).filter(r=>r.count>0).sort((a,b)=>b.maxWeight-a.maxWeight);
+
+      if(rankings.length===0){rankList.appendChild(h('p',{style:{textAlign:'center',padding:'40px',color:'var(--textLight)',fontSize:'13px'}},'データがありません'));return}
+      const medals=['🥇','🥈','🥉'];
+      rankings.forEach((r,i)=>{
+        const posClr=r.player.position==='pitcher'?'var(--orange)':'var(--blue)';
+        const card=h('div',{className:'card clickable fade-up',style:{borderLeft:i<3?`3px solid ${posClr}`:'none',animationDelay:`${i*0.04}s`},onClick:()=>navigate('playerDetail',r.player.id)});
+        const row=h('div',{style:{display:'flex',justifyContent:'space-between',alignItems:'center'}});
+        const left=h('div',{style:{display:'flex',alignItems:'center',gap:'12px'}});
+        left.appendChild(h('span',{style:{fontSize:i<3?'18px':'14px',fontWeight:'800',fontFamily:'var(--mono)',width:'28px',textAlign:'center',
+          color:i===0?'#FFD700':i===1?'#AAB2BD':i===2?'#CD7F32':'var(--textLight)'}},medals[i]||(i+1).toString()));
+        const info=h('div');
+        info.appendChild(h('div',{style:{fontSize:'14px',fontWeight:'600',color:'var(--navy)'}},r.player.name));
+        const meta=h('div',{style:{display:'flex',gap:'6px',alignItems:'center',marginTop:'2px'}});
+        meta.appendChild(h('span',{className:`pos-badge ${r.player.position}`},POSITIONS[r.player.position].label));
+        meta.appendChild(h('span',{style:{fontSize:'11px',color:'var(--textLight)'}},`#${r.player.number}`));
+        info.appendChild(meta);left.appendChild(info);row.appendChild(left);
+        const right=h('div',{style:{textAlign:'right'}});
+        right.appendChild(h('div',{style:{fontSize:'22px',fontWeight:'800',fontFamily:'var(--mono)',color:posClr}},Math.round(r.maxWeight).toString()));
+        right.appendChild(h('div',{style:{fontSize:'10px',color:'var(--textLight)',fontWeight:'600'}},'kg MAX'));
+        row.appendChild(right);card.appendChild(row);rankList.appendChild(card);
+      });
+    });
+    selWrap.appendChild(exSel);resultDiv.appendChild(selWrap);resultDiv.appendChild(rankList);
+  }
+  rebuild();body.appendChild(pillRow);body.appendChild(resultDiv);
+  el.appendChild(body);return el;
+}
+
+/* ─── Main Render ─── */
+function render(){
+  const content=$('content');content.innerHTML='';content.scrollTop=0;
+  let view;
+  switch(currentView){
+    case'home':view=renderHome();break;
+    case'players':view=renderPlayers();break;
+    case'playerDetail':view=renderPlayerDetail();break;
+    case'record':view=renderRecord();break;
+    case'compare':view=renderCompare();break;
+    case'rankings':view=renderRankings();break;
+    default:view=renderHome();
+  }
+  if(view)content.appendChild(view);
+  renderNav();
+}
+
+/* ─── Init ─── */
+loadDB();render();
+
+/* ─── Service Worker ─── */
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
